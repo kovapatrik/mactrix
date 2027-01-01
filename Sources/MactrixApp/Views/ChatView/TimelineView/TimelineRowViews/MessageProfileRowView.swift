@@ -7,7 +7,7 @@ class MessageProfileRowView: NSView {
   let profilePicture = ProfilePictureButton()
   let name = NSTextField(labelWithString: "")
   private static var avatarSize: CGFloat {
-    TimelineTypography.scaled(TimelineTypography.isCompact ? 24 : 32)
+    TimelineTypography.scaled(TimelineTypography.density.profileAvatarSize)
   }
   private lazy var avatarTrailingConstraint = profilePicture.trailingAnchor.constraint(
     equalTo: leadingAnchor, constant: TimelineTypography.timestampColumnWidth)
@@ -17,7 +17,7 @@ class MessageProfileRowView: NSView {
     equalToConstant: Self.avatarSize)
 
   static var rowHeight: Double {
-    let base: CGFloat = TimelineTypography.isCompact ? 26 : 32
+    let base = TimelineTypography.density.profileRowHeight
     return max(Double(base), Double(ceil(TimelineTypography.scaled(base))))
   }
 

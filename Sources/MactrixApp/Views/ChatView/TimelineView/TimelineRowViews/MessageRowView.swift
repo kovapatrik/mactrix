@@ -28,13 +28,20 @@ final class MessageRowView: NSView {
   private var isMessageSelected = false
 
   private static var timestampWidth: CGFloat { TimelineTypography.timestampColumnWidth }
-  private static var contentHorizontalInset: CGFloat { timestampWidth + 26 }
-  private static var replySpacing: CGFloat { TimelineTypography.messageSectionSpacing(20) }
-  private static var threadSpacing: CGFloat { TimelineTypography.messageSectionSpacing(10) }
-  private static var reactionSpacing: CGFloat { TimelineTypography.messageSectionSpacing(10) }
-  private static var receiptSpacing: CGFloat { TimelineTypography.messageSectionSpacing(10) }
-  private static var padding: CGFloat { TimelineTypography.messageVerticalPadding }
-  private static var timestampTopInset: CGFloat { padding + 2 }
+  private static let contentLeadingGap: CGFloat = 16
+  private static let contentTrailingInset: CGFloat = 10
+  private static var contentHorizontalInset: CGFloat {
+    timestampWidth + contentLeadingGap + contentTrailingInset
+  }
+  private static var padding: CGFloat { TimelineTypography.density.messagePadding }
+  private static var sectionSpacing: CGFloat { TimelineTypography.density.sectionSpacing }
+  /// Lines the timestamp up with the first line of the message text.
+  private static let timestampTextOffset: CGFloat = 2
+  private static var timestampTopInset: CGFloat { padding + timestampTextOffset }
+  private static let editedLabelSpacing: CGFloat = 1
+  /// Centers the receipts on the first row of reaction buttons.
+  private static let receiptsReactionsOffset: CGFloat = 5
+  private static let initialReplyHeight: CGFloat = 28
 
   private let timestamp = NSTextField(labelWithString: "")
   private let editedLabel = NSTextField(labelWithString: String(localized: "(edited)"))
@@ -142,12 +149,15 @@ final class MessageRowView: NSView {
       timestampWidthConstraint,
       editedLabel.leadingAnchor.constraint(equalTo: timestamp.leadingAnchor),
       editedLabel.trailingAnchor.constraint(equalTo: timestamp.trailingAnchor),
-      editedLabel.topAnchor.constraint(equalTo: timestamp.bottomAnchor, constant: 1),
+      editedLabel.topAnchor.constraint(
+        equalTo: timestamp.bottomAnchor, constant: Self.editedLabelSpacing),
       sendStatusButton.trailingAnchor.constraint(equalTo: timestamp.trailingAnchor),
       sendStatusButton.centerYAnchor.constraint(equalTo: timestamp.centerYAnchor),
 
-      contentView.leadingAnchor.constraint(equalTo: timestamp.trailingAnchor, constant: 16),
-      contentView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+      contentView.leadingAnchor.constraint(
+        equalTo: timestamp.trailingAnchor, constant: Self.contentLeadingGap),
+      contentView.trailingAnchor.constraint(
+        equalTo: trailingAnchor, constant: -Self.contentTrailingInset),
       contentTopToRow,
       contentBottomToRow,
     ])
@@ -220,13 +230,13 @@ final class MessageRowView: NSView {
     ] {
       bottom?.constant = -padding
     }
-    contentTopToReply?.constant = Self.replySpacing
-    threadTopConstraint?.constant = Self.threadSpacing
-    reactionsTopToContent?.constant = Self.reactionSpacing
-    reactionsTopToThread?.constant = Self.reactionSpacing
-    receiptsTopToContent?.constant = Self.receiptSpacing
-    receiptsTopToThread?.constant = Self.receiptSpacing
-    reactionsTrailingToReceipts?.constant = -Self.receiptSpacing
+    for spacing in [
+      contentTopToReply, threadTopConstraint, reactionsTopToContent, reactionsTopToThread,
+      receiptsTopToContent, receiptsTopToThread,
+    ] {
+      spacing?.constant = Self.sectionSpacing
+    }
+    reactionsTrailingToReceipts?.constant = -Self.sectionSpacing
   }
 
   private func configureSendStatus(_ status: MessageSendStatus?) {
@@ -272,17 +282,17 @@ final class MessageRowView: NSView {
       threadHeightConstraint = view.heightAnchor.constraint(equalToConstant: 0)
       threadHeightConstraint?.isActive = true
       threadTopConstraint = view.topAnchor.constraint(
-        equalTo: contentView.bottomAnchor, constant: Self.threadSpacing)
+        equalTo: contentView.bottomAnchor, constant: Self.sectionSpacing)
       threadBottomConstraint = view.bottomAnchor.constraint(
         equalTo: bottomAnchor, constant: -Self.padding)
       threadBottomConstraint?.priority = .init(999)
       if let reactionsView {
         reactionsTopToThread = reactionsView.topAnchor.constraint(
-          equalTo: view.bottomAnchor, constant: Self.reactionSpacing)
+          equalTo: view.bottomAnchor, constant: Self.sectionSpacing)
       }
       if let receiptsView {
         receiptsTopToThread = receiptsView.topAnchor.constraint(
-          equalTo: view.bottomAnchor, constant: Self.receiptSpacing)
+          equalTo: view.bottomAnchor, constant: Self.sectionSpacing)
       }
     }
 
@@ -308,19 +318,19 @@ final class MessageRowView: NSView {
       reactionsHeightConstraint = view.heightAnchor.constraint(equalToConstant: 0)
       reactionsHeightConstraint?.isActive = true
       reactionsTopToContent = view.topAnchor.constraint(
-        equalTo: contentView.bottomAnchor, constant: Self.reactionSpacing)
+        equalTo: contentView.bottomAnchor, constant: Self.sectionSpacing)
       if let threadSummaryView {
         reactionsTopToThread = view.topAnchor.constraint(
-          equalTo: threadSummaryView.bottomAnchor, constant: Self.reactionSpacing)
+          equalTo: threadSummaryView.bottomAnchor, constant: Self.sectionSpacing)
       }
       reactionsBottomToRow = view.bottomAnchor.constraint(
         equalTo: bottomAnchor, constant: -Self.padding)
       reactionsBottomToRow?.priority = .init(999)
       if let receiptsView {
         receiptsTopToReactions = receiptsView.topAnchor.constraint(
-          equalTo: view.topAnchor, constant: 5)
+          equalTo: view.topAnchor, constant: Self.receiptsReactionsOffset)
         reactionsTrailingToReceipts = view.trailingAnchor.constraint(
-          equalTo: receiptsView.leadingAnchor, constant: -Self.receiptSpacing)
+          equalTo: receiptsView.leadingAnchor, constant: -Self.sectionSpacing)
       }
     }
 
@@ -357,16 +367,16 @@ final class MessageRowView: NSView {
       receiptsWidthConstraint = view.widthAnchor.constraint(equalToConstant: 0)
       receiptsWidthConstraint?.isActive = true
       receiptsTopToContent = view.topAnchor.constraint(
-        equalTo: contentView.bottomAnchor, constant: Self.receiptSpacing)
+        equalTo: contentView.bottomAnchor, constant: Self.sectionSpacing)
       if let threadSummaryView {
         receiptsTopToThread = view.topAnchor.constraint(
-          equalTo: threadSummaryView.bottomAnchor, constant: Self.receiptSpacing)
+          equalTo: threadSummaryView.bottomAnchor, constant: Self.sectionSpacing)
       }
       if let reactionsView {
         receiptsTopToReactions = view.topAnchor.constraint(
-          equalTo: reactionsView.topAnchor, constant: 5)
+          equalTo: reactionsView.topAnchor, constant: Self.receiptsReactionsOffset)
         reactionsTrailingToReceipts = reactionsView.trailingAnchor.constraint(
-          equalTo: view.leadingAnchor, constant: -Self.receiptSpacing)
+          equalTo: view.leadingAnchor, constant: -Self.sectionSpacing)
       }
       receiptsBottomToRow = view.bottomAnchor.constraint(
         equalTo: bottomAnchor, constant: -Self.padding)
@@ -440,10 +450,11 @@ final class MessageRowView: NSView {
       ])
       replyTopConstraint = topConstraint
       replyPreview = preview
-      replyHeightConstraint = preview.heightAnchor.constraint(equalToConstant: 28)
+      replyHeightConstraint = preview.heightAnchor.constraint(
+        equalToConstant: Self.initialReplyHeight)
       replyHeightConstraint?.isActive = true
       contentTopToReply = contentView.topAnchor.constraint(
-        equalTo: preview.bottomAnchor, constant: Self.replySpacing)
+        equalTo: preview.bottomAnchor, constant: Self.sectionSpacing)
     }
 
     replyPreview?.configure(details: details)
@@ -473,7 +484,7 @@ final class MessageRowView: NSView {
     guard !reactions.isEmpty, bounds.width > 0 else { return }
     let receiptWidth =
       receiptsView?.isHidden == false
-      ? MessageReadReceiptsView.width(for: receiptsView?.receiptCount ?? 0) + Self.receiptSpacing
+      ? MessageReadReceiptsView.width(for: receiptsView?.receiptCount ?? 0) + Self.sectionSpacing
       : 0
     let height = MessageReactionsView.height(
       for: reactions, width: max(bounds.width - Self.contentHorizontalInset - receiptWidth, 1))
@@ -516,8 +527,8 @@ final class MessageRowView: NSView {
   }
 
   private static func minimumHeight(edited: Bool) -> CGFloat {
-    let regular: CGFloat = edited ? 40 : 28
-    return TimelineTypography.isCompact ? regular - 8 : regular
+    let density = TimelineTypography.density
+    return edited ? density.minimumEditedMessageHeight : density.minimumMessageHeight
   }
 
   private static func hasBeenEdited(_ content: MatrixRustSDK.MsgLikeContent) -> Bool {
@@ -536,24 +547,24 @@ final class MessageRowView: NSView {
     let contentWidth = max(width - Self.contentHorizontalInset, 1)
     let replyHeight =
       replyDetails.map {
-        MessageReplyPreviewView.height(for: $0, width: contentWidth) + Self.replySpacing
+        MessageReplyPreviewView.height(for: $0, width: contentWidth) + Self.sectionSpacing
       } ?? 0
     let threadHeight =
       content.threadSummary.map {
-        MessageThreadSummaryView.height(for: $0) + Self.threadSpacing
+        MessageThreadSummaryView.height(for: $0) + Self.sectionSpacing
       } ?? 0
     let availableReactionWidth =
       contentWidth
       - (receiptCount > 0
-        ? MessageReadReceiptsView.width(for: receiptCount) + Self.receiptSpacing : 0)
+        ? MessageReadReceiptsView.width(for: receiptCount) + Self.sectionSpacing : 0)
     let reactionsHeight =
       reactions.isEmpty
       ? 0
       : MessageReactionsView.height(for: reactions, width: max(availableReactionWidth, 1))
-        + Self.reactionSpacing
+        + Self.sectionSpacing
     let receiptsHeight =
       receiptCount == 0 || !reactions.isEmpty
-      ? 0 : MessageReadReceiptsView.rowHeight + Self.receiptSpacing
+      ? 0 : MessageReadReceiptsView.rowHeight + Self.sectionSpacing
     return max(
       ceil(contentView.height(for: content, width: contentWidth)) + replyHeight + threadHeight
         + reactionsHeight + receiptsHeight + 2 * Self.padding,
@@ -561,7 +572,7 @@ final class MessageRowView: NSView {
         Self.minimumHeight(edited: Self.hasBeenEdited(content)),
         Self.timestampTopInset + ceil(timestamp.font?.boundingRectForFont.height ?? 0)
           + (Self.hasBeenEdited(content)
-            ? 1 + ceil(editedLabel.font?.boundingRectForFont.height ?? 0) : 0)))
+            ? Self.editedLabelSpacing + ceil(editedLabel.font?.boundingRectForFont.height ?? 0) : 0)))
   }
 
   @available(*, unavailable)

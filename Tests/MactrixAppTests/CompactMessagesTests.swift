@@ -35,7 +35,7 @@ struct CompactMessagesTests {
   }
 
   @Test(arguments: [false, true])
-  func singleLineMessagesLoseEightPoints(edited: Bool) {
+  func singleLineMessagesUseTheDensityMinimumHeight(edited: Bool) {
     let row = MessageContentKind.text.makeRowView()
     let content = textContent(edited: edited)
     let height = {
@@ -45,12 +45,19 @@ struct CompactMessagesTests {
     let regular = measure(compact: false, height)
     let compact = measure(compact: true, height)
 
-    #expect(regular == (edited ? 40 : 28))
-    #expect(regular - compact == 8)
+    let minimum = { (density: TimelineDensity) in
+      edited ? density.minimumEditedMessageHeight : density.minimumMessageHeight
+    }
+    #expect(regular == minimum(.regular))
+    #expect(compact == minimum(.compact))
   }
 
-  @Test func profileRowShrinksToCompactHeight() {
-    #expect(measure(compact: false) { CGFloat(MessageProfileRowView.rowHeight) } == 32)
-    #expect(measure(compact: true) { CGFloat(MessageProfileRowView.rowHeight) } == 26)
+  @Test func profileRowUsesTheDensityHeight() {
+    #expect(
+      measure(compact: false) { CGFloat(MessageProfileRowView.rowHeight) }
+        == TimelineDensity.regular.profileRowHeight)
+    #expect(
+      measure(compact: true) { CGFloat(MessageProfileRowView.rowHeight) }
+        == TimelineDensity.compact.profileRowHeight)
   }
 }
