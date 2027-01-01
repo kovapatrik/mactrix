@@ -215,8 +215,56 @@ extension MatrixRustSDK.LatestEventValue {
       senderName = ambiguous ? "\(displayName) (\(sender))" : displayName
     }
     return MatrixProtocols.RoomMessagePreview(
-      senderName: senderName, isOwn: isOwn, isFailed: isFailed, text: content.userInterfaceText,
+      senderName: senderName, isOwn: isOwn, isFailed: isFailed, text: content.previewText,
       date: timestamp.date)
+  }
+}
+
+extension MatrixRustSDK.TimelineItemContent {
+  fileprivate var previewText: String {
+    if case .msgLike(let content) = self, case .message(let message) = content.kind {
+      return message.previewText
+    }
+    return userInterfaceText
+  }
+}
+
+extension MatrixRustSDK.MessageContent {
+  /// The body without markdown syntax. Like the timeline, only treats the body as markdown when
+  /// the event has an HTML version of it, or when it is an image, video or file caption.
+  fileprivate var previewText: String {
+    switch msgType {
+    case .text(let content):
+      return Self.previewText(body, formatted: content.formatted)
+    case .notice(let content):
+      return Self.previewText(body, formatted: content.formatted)
+    case .emote(let content):
+      return Self.previewText(body, formatted: content.formatted)
+    case .gallery(let content):
+      return Self.previewText(body, formatted: content.formatted)
+    case .audio(let content):
+      return Self.previewText(content.caption ?? body, formatted: content.formattedCaption)
+    case .image(let content):
+      return captionText(for: content)
+    case .video(let content):
+      return captionText(for: content)
+    case .file(let content):
+      return captionText(for: content)
+    case .location, .other:
+      return body
+    }
+  }
+
+  private func captionText(for media: some MediaMessageContent) -> String {
+    guard let caption = media.caption else { return body }
+    if media.formattedCaption?.format == .html {
+      return caption.strippingMarkdown()
+    }
+    return caption.strippingMarkdown(syntax: .inlineOnlyPreservingWhitespace)
+  }
+
+  private static func previewText(_ text: String, formatted: FormattedBody?) -> String {
+    formatted?.format == .html ? text.strippingMarkdown() : text
   }
 }
 

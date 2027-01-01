@@ -1,7 +1,9 @@
 import Foundation
-import MactrixUI
 import MatrixProtocols
+import SwiftUI
 import Testing
+
+@testable import MactrixUI
 
 struct RoomRowPreviewTextTests {
   private let date = Date(timeIntervalSince1970: 1_800_000_000)
@@ -20,6 +22,18 @@ struct RoomRowPreviewTextTests {
     #expect(RoomRow.previewText(for: preview("Hi"), isDirect: true) == "Hi")
   }
 
+  @Test(arguments: [
+    "2*3*4 = 24", "see __init__.py", #"C:\*dir\_x"#, "2 * 3 * 4", "snake_case_name",
+  ])
+  func keepsLiteralText(text: String) {
+    #expect(RoomRow.previewText(for: preview(text), isDirect: true) == text)
+  }
+
+  @Test func keepsMarkdownCharactersInTheSenderName() {
+    #expect(
+      RoomRow.previewText(for: preview("Hi", sender: "_bob_"), isDirect: false) == "_bob_: Hi")
+  }
+
   @Test func ownMessagesUseYou() {
     let own = preview("Hi", sender: "Me", isOwn: true)
     #expect(RoomRow.previewText(for: own, isDirect: true) == "You: Hi")
@@ -36,6 +50,41 @@ struct RoomRowPreviewTextTests {
     #expect(RoomRow.previewText(for: preview(text), isDirect: false) == "Alice")
     #expect(RoomRow.previewText(for: preview(text), isDirect: true) == "")
     #expect(RoomRow.previewText(for: preview(text, isOwn: true), isDirect: false) == "You")
+  }
+}
+
+@MainActor
+struct RoomRowPreviewLayoutTests {
+  private let message = RoomMessagePreview(
+    senderName: "Alice", isOwn: false, text: "Hi", date: Date(timeIntervalSince1970: 0))
+
+  private func row(_ preview: RoomRowPreview, joinRoom: (() async throws -> Void)? = nil) -> RoomRow
+  {
+    RoomRow(
+      title: "Room", avatarUrl: nil, roomInfo: nil, imageLoader: nil, joinRoom: joinRoom,
+      preview: preview)
+  }
+
+  @Test func settingPicksTheLayout() {
+    #expect(RoomRowPreview(latestMessage: message, isEnabled: true) == .expanded(message))
+    #expect(RoomRowPreview(latestMessage: nil, isEnabled: true) == .expanded(nil))
+    #expect(RoomRowPreview(latestMessage: message, isEnabled: false) == .compact)
+  }
+
+  @Test func expandedRowsShowThePreviewEvenWithoutAMessage() {
+    #expect(row(.expanded(message)).showsPreview)
+    #expect(row(.expanded(nil)).showsPreview)
+    #expect(!row(.compact).showsPreview)
+  }
+
+  @Test func joinableRoomsStayCompact() {
+    #expect(!row(.expanded(message), joinRoom: {}).showsPreview)
+  }
+
+  @Test func indicatorIsRedOnlyWhenProminentInAnActiveWindow() {
+    #expect(RoomRow.unreadIndicatorColor(isProminent: true, isWindowActive: true) == .red)
+    #expect(RoomRow.unreadIndicatorColor(isProminent: true, isWindowActive: false) == .secondary)
+    #expect(RoomRow.unreadIndicatorColor(isProminent: false, isWindowActive: true) == .secondary)
   }
 }
 

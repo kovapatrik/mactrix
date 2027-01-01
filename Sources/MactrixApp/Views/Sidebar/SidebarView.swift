@@ -134,8 +134,7 @@ struct SidebarView: View {
               roomInfo: room.roomInfo,
               imageLoader: windowState.matrixClient,
               joinRoom: nil,
-              showsPreview: showMessagePreviews,
-              preview: room.latestMessage
+              preview: .init(latestMessage: room.latestMessage, isEnabled: showMessagePreviews)
             )
             .contextMenu {
               RoomContextMenu(room: room)
@@ -153,8 +152,7 @@ struct SidebarView: View {
               roomInfo: room.roomInfo,
               imageLoader: windowState.matrixClient,
               joinRoom: nil,
-              showsPreview: showMessagePreviews,
-              preview: room.latestMessage
+              preview: .init(latestMessage: room.latestMessage, isEnabled: showMessagePreviews)
             )
             .contextMenu {
               RoomContextMenu(room: room)
@@ -170,8 +168,7 @@ struct SidebarView: View {
               roomInfo: room.roomInfo,
               imageLoader: windowState.matrixClient,
               joinRoom: nil,
-              showsPreview: showMessagePreviews,
-              preview: room.latestMessage
+              preview: .init(latestMessage: room.latestMessage, isEnabled: showMessagePreviews)
             )
             .contextMenu {
               RoomContextMenu(room: room)
@@ -187,8 +184,7 @@ struct SidebarView: View {
               roomInfo: room.roomInfo,
               imageLoader: windowState.matrixClient,
               joinRoom: nil,
-              showsPreview: showMessagePreviews,
-              preview: room.latestMessage
+              preview: .init(latestMessage: room.latestMessage, isEnabled: showMessagePreviews)
             )
             .contextMenu {
               RoomContextMenu(room: room)

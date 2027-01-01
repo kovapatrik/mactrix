@@ -81,8 +81,7 @@ struct SpaceDisclosureGroup: View {
         roomInfo: joinedRoom.roomInfo,
         imageLoader: windowState.matrixClient,
         joinRoom: nil,
-        showsPreview: showMessagePreviews,
-        preview: joinedRoom.latestMessage
+        preview: .init(latestMessage: joinedRoom.latestMessage, isEnabled: showMessagePreviews)
       )
     } else {
       MactrixUI.RoomRow(

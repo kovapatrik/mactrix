@@ -27,10 +27,15 @@ struct MockError: LocalizedError {
 
 #Preview {
   ErrorPopover(error: MockError())
-  /* Text("Hello")
-   .popover(isPresented: .constant(true)) {
-       ErrorPopover(error: MockError())
-   } */
+}
+
+public enum RoomRowPreview: Equatable {
+  case compact
+  case expanded(RoomMessagePreview?)
+
+  public init(latestMessage: RoomMessagePreview?, isEnabled: Bool) {
+    self = isEnabled ? .expanded(latestMessage) : .compact
+  }
 }
 
 public struct RoomRow: View {
@@ -39,27 +44,34 @@ public struct RoomRow: View {
   let roomInfo: RoomInfo?
   let imageLoader: ImageLoader?
   let joinRoom: (() async throws -> Void)?
-  let showsPreview: Bool
-  let preview: RoomMessagePreview?
+  let preview: RoomRowPreview
 
   @State private var joining: Bool = false
   @State private var error: Error? = nil
   @State private var isErrorVisible: Bool = false
+  @Environment(\.appearsActive) private var appearsActive
   @ScaledMetric(relativeTo: .body) private var roomAvatarSize: CGFloat = 22.0
   @ScaledMetric(relativeTo: .body) private var previewAvatarSize: CGFloat = 34.0
 
   public init(
     title: String, avatarUrl: String?, roomInfo: RoomInfo?, imageLoader: ImageLoader?,
-    joinRoom: (() async throws -> Void)?, showsPreview: Bool = false,
-    preview: RoomMessagePreview? = nil
+    joinRoom: (() async throws -> Void)?, preview: RoomRowPreview = .compact
   ) {
     self.title = title
     self.avatarUrl = avatarUrl
     self.roomInfo = roomInfo
     self.imageLoader = imageLoader
     self.joinRoom = joinRoom
-    self.showsPreview = showsPreview
     self.preview = preview
+  }
+
+  var showsPreview: Bool {
+    joinRoom == nil && preview != .compact
+  }
+
+  private var message: RoomMessagePreview? {
+    if case .expanded(let message) = preview { return message }
+    return nil
   }
 
   var placeholderImageName: String {
@@ -122,30 +134,30 @@ public struct RoomRow: View {
           titleText
             .fontWeight(isUnread ? .bold : .regular)
           Spacer(minLength: 4)
-          if let preview {
+          if let message {
             // Hourly ticks move "today" times to weekdays after midnight in quiet rooms.
             TimelineView(.periodic(from: Calendar.current.startOfDay(for: .now), by: 3600)) {
               context in
-              Text(verbatim: Self.previewDateText(for: preview.date, now: context.date))
+              Text(verbatim: Self.previewDateText(for: message.date, now: context.date))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
           }
         }
         HStack(spacing: 4) {
-          if preview?.isFailed == true {
+          if message?.isFailed == true {
             Image(systemName: "exclamationmark.circle.fill")
               .imageScale(.small)
               .foregroundStyle(.red)
               .accessibilityLabel("Failed to send")
           }
           Text(
-            verbatim: preview.map {
+            verbatim: message.map {
               Self.previewText(for: $0, isDirect: roomInfo?.isDirect == true)
             } ?? " "
           )
           .font(.callout)
-          .foregroundStyle(isUnread ? .primary : .secondary)
+          .foregroundStyle(isUnread && appearsActive ? .primary : .secondary)
           .lineLimit(1)
           .truncationMode(.tail)
           Spacer(minLength: 4)
@@ -159,7 +171,8 @@ public struct RoomRow: View {
 
   @ViewBuilder
   private var unreadIndicator: some View {
-    let color = badgeProminence == .increased ? Color.accentColor : Color.secondary
+    let color = Self.unreadIndicatorColor(
+      isProminent: badgeProminence == .increased, isWindowActive: appearsActive)
     if notifications > 0 {
       Text(verbatim: "\(notifications)")
         .font(.caption2.weight(.semibold).monospacedDigit())
@@ -174,6 +187,10 @@ public struct RoomRow: View {
         .frame(width: 8, height: 8)
         .accessibilityLabel("Unread")
     }
+  }
+
+  nonisolated static func unreadIndicatorColor(isProminent: Bool, isWindowActive: Bool) -> Color {
+    isProminent && isWindowActive ? .red : .secondary
   }
 
   /// Flattens the text to one line and prefixes the sender, "You" for own messages.
@@ -274,7 +291,7 @@ public struct RoomRow: View {
         label
       }
     }
-    .badge(showsPreview && joinRoom == nil ? 0 : notifications)
+    .badge(showsPreview ? 0 : notifications)
     .badgeProminence(badgeProminence)
     .listItemTint(.secondary)
     .task(id: joining) {
